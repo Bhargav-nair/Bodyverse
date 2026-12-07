@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { evaluateExperiment, PRESET_EXPERIMENTS } from '../engine/experiments';
 import { computeHabitPatterns, type HabitPattern } from '../engine/patterns';
 import { useTwinStore } from '../store/useTwinStore';
 
@@ -60,10 +61,18 @@ function ScatterMiniChart({ pattern, large = false }: { pattern: HabitPattern; l
 export function PatternsScreen() {
   const logs = useTwinStore((s) => s.logs);
   const timeline = useTwinStore((s) => s.timeline);
+  const experiments = useTwinStore((s) => s.experiments);
+  const addExperiment = useTwinStore((s) => s.addExperiment);
+  const removeExperiment = useTwinStore((s) => s.removeExperiment);
+  const [selectedPreset, setSelectedPreset] = useState(PRESET_EXPERIMENTS[2]!.id);
 
   const patterns = useMemo(
     () => computeHabitPatterns(logs, timeline.slice(0, logs.length)),
     [logs, timeline],
+  );
+  const experimentEvals = useMemo(
+    () => experiments.map((exp) => evaluateExperiment(exp, logs, timeline)),
+    [experiments, logs, timeline],
   );
 
   if (logs.length === 0) {
@@ -158,6 +167,87 @@ export function PatternsScreen() {
             </article>
           ))}
         </div>
+      </section>
+
+      {/* Self-Experiments */}
+      <section className="panel-section" aria-label="Self-experiments tracker">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700 }}>Self-Experiments (N-of-1)</h2>
+            <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
+              Track adherence to a specific habit shift over 7 days and observe honest signal strength.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <select
+              className="field-select"
+              style={{ width: 'auto' }}
+              aria-label="Choose habit experiment"
+              value={selectedPreset}
+              onChange={(e) => setSelectedPreset(e.target.value)}
+            >
+              {PRESET_EXPERIMENTS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title} ({p.durationDays}d)
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => addExperiment(selectedPreset)}
+            >
+              Start experiment
+            </button>
+          </div>
+        </div>
+
+        {experimentEvals.length === 0 ? (
+          <p style={{ fontSize: '0.86rem', color: 'var(--ink-subtle)' }}>
+            No active experiments. Choose one above to measure adherence against your recovery baseline.
+          </p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem' }}>
+            {experimentEvals.map((ev) => (
+              <div
+                key={ev.experiment.id}
+                style={{
+                  padding: '0.75rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-paper)',
+                  border: '1px solid var(--border-hairline)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.35rem',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>{ev.experiment.title}</div>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    style={{ minHeight: '44px', padding: '0 0.75rem', fontSize: '0.8rem' }}
+                    onClick={() => removeExperiment(ev.experiment.id)}
+                  >
+                    Remove
+                  </button>
+                </div>
+                <div className="numeral" style={{ fontSize: '0.84rem' }}>
+                  Adherence: <strong>{ev.daysAdherent}/{ev.daysTracked} days</strong> ({Math.round(ev.adherenceRate * 100)}%)
+                  {ev.effectDelta !== null ? (
+                    <span className={ev.effectDelta >= 0 ? 'delta-pos' : 'delta-neg'} style={{ marginLeft: '0.5rem' }}>
+                      {ev.effectDelta >= 0 ? '+' : ''}
+                      {ev.effectDelta.toFixed(1)} recovery
+                    </span>
+                  ) : null}
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--ink-subtle)' }}>
+                  Started {ev.experiment.startDate} &middot; {ev.confidenceNote}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

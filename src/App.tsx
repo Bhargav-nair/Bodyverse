@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { GuidedTour } from './components/GuidedTour';
 import {
   IconBody,
   IconLog,
@@ -10,6 +11,7 @@ import {
   IconTrace,
   IconWhatIf,
 } from './components/Icons';
+import { OnboardingModal } from './components/OnboardingModal';
 import { TwinScreen } from './screens/TwinScreen';
 import { useTwinStore, type ScreenId } from './store/useTwinStore';
 
@@ -59,6 +61,8 @@ export function App() {
   const setTheme = useTwinStore((s) => s.setTheme);
   const demoMode = useTwinStore((s) => s.preferences.demoMode);
   const statusAnnouncement = useTwinStore((s) => s.statusAnnouncement);
+  const startTour = useTwinStore((s) => s.startTour);
+  const tourActive = useTwinStore((s) => s.tourActive);
 
   useEffect(() => {
     if (!initialized) {
@@ -101,6 +105,15 @@ export function App() {
             </nav>
 
             <div className="header-actions">
+              {!tourActive ? (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={startTour}
+                >
+                  90s Tour
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="icon-btn"
@@ -118,6 +131,9 @@ export function App() {
           <div className="sr-only" aria-live="polite">
             {statusAnnouncement}
           </div>
+
+          <OnboardingModal />
+          <GuidedTour />
 
           {error ? (
             <div

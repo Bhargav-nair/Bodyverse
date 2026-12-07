@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { parseFreeTextWithAi } from '../ai/provider';
 import { IconUndo } from '../components/Icons';
 import { simulateTwinTimeline } from '../engine/engine';
 import { DailyLogSchema } from '../engine/schema';
@@ -41,9 +42,13 @@ export function TodayScreen() {
   const setScreen = useTwinStore((s) => s.setScreen);
 
   const latestLog = logs[logs.length - 1];
+  const aiStatus = useTwinStore((s) => s.aiStatus);
   const [draft, setDraft] = useState<DailyLog>(() => buildDefaultDraft(latestLog));
   const [validationError, setValidationError] = useState<string | null>(null);
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const [freeText, setFreeText] = useState('');
+  const [parseMessage, setParseMessage] = useState<string | null>(null);
+  const [parsing, setParsing] = useState(false);
 
   const primaryMeal = draft.nutrition.meals[draft.nutrition.meals.length - 1] ?? {
     time: '19:30',
@@ -105,6 +110,28 @@ export function TodayScreen() {
     setValidationError(null);
     await upsertLog(parsed.data);
     setSavedBanner(`Saved ${parsed.data.date} and updated your twin.`);
+  };
+
+  const handleParseFreeText = async () => {
+    if (!freeText.trim()) return;
+    setParsing(true);
+    setValidationError(null);
+    setParseMessage(null);
+    try {
+      const res = await parseFreeTextWithAi(freeText, draft.date, aiStatus);
+      if (res.blockedBySafety && res.safetyMessage) {
+        setValidationError(res.safetyMessage);
+        return;
+      }
+      if (res.draft) {
+        setDraft(res.draft);
+        setParseMessage(
+          `Parsed into draft below for your review (${res.extractedNotes.join(' · ') || 'baseline fields'}). Confirm and press "Save daily log" when ready.`,
+        );
+      }
+    } finally {
+      setParsing(false);
+    }
   };
 
   const totalProtein = Math.round(draft.nutrition.meals.reduce((s, m) => s + (m.proteinGrams ?? 30), 0));
@@ -183,6 +210,51 @@ export function TodayScreen() {
             </button>
           </div>
         ) : null}
+
+        {/* Optional Free-Text Log Parser (confirm before saving) */}
+        <div
+          style={{
+            padding: '0.75rem',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--bg-paper)',
+            border: '1px solid var(--border-hairline)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.45rem',
+          }}
+        >
+          <label className="field-label" style={{ gap: '0.3rem' }}>
+            <span className="field-header">
+              <span>Optional quick-note entry (parsed to draft for confirmation)</span>
+              <span className="estimate-tag">
+                {aiStatus.activeAdapter === 'ollama' ? `Ollama (${aiStatus.ollamaModel})` : 'Local template parser'}
+              </span>
+            </span>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="field-input"
+                style={{ flex: '1 1 240px' }}
+                placeholder='e.g. "slept 5.5 hrs, 3 coffees til 6pm, stressed 8/10, 4200 steps"'
+                value={freeText}
+                onChange={(e) => setFreeText(e.target.value)}
+              />
+              <button
+                type="button"
+                className="icon-btn"
+                disabled={parsing || !freeText.trim()}
+                onClick={() => void handleParseFreeText()}
+              >
+                {parsing ? 'Parsing...' : 'Parse to draft'}
+              </button>
+            </div>
+          </label>
+          {parseMessage ? (
+            <div role="status" style={{ fontSize: '0.82rem', color: 'var(--signal-teal-ink)' }}>
+              {parseMessage}
+            </div>
+          ) : null}
+        </div>
 
         {/* Sleep */}
         <div className="field-grid">

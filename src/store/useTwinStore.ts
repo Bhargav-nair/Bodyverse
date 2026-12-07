@@ -1,6 +1,9 @@
 import { create } from 'zustand';
+import { detectAiStatus, type AiStatus } from '../ai/provider';
+import { fitPersonalCalibration, type CalibrationReport } from '../engine/calibration';
 import { buildSeededDemoLogs } from '../engine/demoData';
 import { simulateTwinTimeline } from '../engine/engine';
+import { PRESET_EXPERIMENTS, type SelfExperiment } from '../engine/experiments';
 import type { DailyLog, SystemId, TwinDaySnapshot } from '../engine/types';
 import {
   IndexedDbTwinRepository,
@@ -19,10 +22,15 @@ interface TwinStoreState {
   activeScreen: ScreenId;
   selectedSystem: SystemId;
   viewMode: 'inside' | 'outside';
-  selectedDayOffset: number; // 0 = latest logged day, negative = past, positive = projected
+  selectedDayOffset: number;
   logs: DailyLog[];
   undoStack: DailyLog[][];
-  timeline: TwinDaySnapshot[]; // logged days + 90 projected days
+  timeline: TwinDaySnapshot[];
+  calibration: CalibrationReport;
+  experiments: SelfExperiment[];
+  aiStatus: AiStatus;
+  tourActive: boolean;
+  tourStep: number;
   preferences: UserPreferences;
   statusAnnouncement: string;
 
@@ -35,18 +43,35 @@ interface TwinStoreState {
   upsertLog: (log: DailyLog) => Promise<void>;
   importLogs: (incoming: DailyLog[], mode: 'merge' | 'replace') => Promise<void>;
   undoLastEdit: () => Promise<void>;
+  addExperiment: (presetId: string) => void;
+  removeExperiment: (id: string) => void;
+  startTour: () => void;
+  setTourStep: (step: number) => void;
+  closeTour: () => void;
+  refreshAiStatus: () => Promise<void>;
   setTheme: (theme: ThemeMode) => Promise<void>;
   setUnits: (units: UnitSystem) => Promise<void>;
   completeOnboarding: () => Promise<void>;
+  reopenOnboarding: () => void;
   deleteAllData: () => Promise<void>;
   clearError: () => void;
 }
 
 let activeRepo: TwinRepository = new IndexedDbTwinRepository();
 
-function computeTimeline(logs: DailyLog[]): TwinDaySnapshot[] {
-  if (logs.length === 0) return [];
-  return simulateTwinTimeline(logs, { projectDays: 90 });
+function computeTwinBundle(logs: DailyLog[]): {
+  timeline: TwinDaySnapshot[];
+  calibration: CalibrationReport;
+} {
+  const calibration = fitPersonalCalibration(logs);
+  if (logs.length === 0) {
+    return { timeline: [], calibration };
+  }
+  const timeline = simulateTwinTimeline(logs, {
+    projectDays: 90,
+    multipliers: calibration.eligible ? calibration : undefined,
+  });
+  return { timeline, calibration };
 }
 
 function getSystemDefaultTheme(): ThemeMode {
@@ -54,6 +79,20 @@ function getSystemDefaultTheme(): ThemeMode {
     return 'dark';
   }
   return 'light';
+}
+
+function defaultExperimentsFor(logs: DailyLog[]): SelfExperiment[] {
+  const startDate = logs[24]?.date ?? logs[0]?.date ?? '2026-12-01';
+  return [
+    {
+      ...PRESET_EXPERIMENTS[0]!,
+      startDate,
+    },
+    {
+      ...PRESET_EXPERIMENTS[1]!,
+      startDate,
+    },
+  ];
 }
 
 export const useTwinStore = create<TwinStoreState>((set, get) => ({
@@ -67,6 +106,17 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
   logs: [],
   undoStack: [],
   timeline: [],
+  calibration: fitPersonalCalibration([]),
+  experiments: [],
+  aiStatus: {
+    activeAdapter: 'none',
+    ollamaAvailable: false,
+    ollamaModel: null,
+    webgpuSupported: typeof navigator !== 'undefined' && 'gpu' in navigator,
+    checkedAt: '',
+  },
+  tourActive: false,
+  tourStep: 0,
   preferences: {
     theme: getSystemDefaultTheme(),
     units: 'metric',
@@ -81,23 +131,24 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
     try {
       const saved = await activeRepo.loadAll();
       if (saved && saved.logs.length > 0) {
-        const timeline = computeTimeline(saved.logs);
+        const { timeline, calibration } = computeTwinBundle(saved.logs);
         set({
           initialized: true,
           loading: false,
           logs: saved.logs,
           timeline,
+          calibration,
+          experiments: defaultExperimentsFor(saved.logs),
           preferences: saved.preferences,
           selectedDayOffset: 0,
         });
       } else {
-        // Zero-friction demo ready on first visit while keeping onboarding flag
         const seeded = buildSeededDemoLogs();
-        const timeline = computeTimeline(seeded);
+        const { timeline, calibration } = computeTwinBundle(seeded);
         const prefs: UserPreferences = saved?.preferences ?? {
           theme: getSystemDefaultTheme(),
           units: 'metric',
-          onboardingComplete: true,
+          onboardingComplete: false,
           demoMode: true,
         };
         await activeRepo.saveLogs(seeded);
@@ -107,12 +158,18 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
           loading: false,
           logs: seeded,
           timeline,
+          calibration,
+          experiments: defaultExperimentsFor(seeded),
           preferences: prefs,
           selectedDayOffset: 0,
           statusAnnouncement: 'Loaded 30-day exam-season demo persona.',
         });
       }
+      // Non-blocking AI adapter detection
+      void get().refreshAiStatus();
     } catch (err) {
+      const fallback = buildSeededDemoLogs();
+      const { timeline, calibration } = computeTwinBundle(fallback);
       set({
         initialized: true,
         loading: false,
@@ -120,8 +177,10 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
           err instanceof Error
             ? `Could not read local storage (${err.message}). Using in-memory session.`
             : 'Could not read local storage. Using in-memory session.',
-        logs: buildSeededDemoLogs(),
-        timeline: computeTimeline(buildSeededDemoLogs()),
+        logs: fallback,
+        timeline,
+        calibration,
+        experiments: defaultExperimentsFor(fallback),
       });
     }
   },
@@ -134,11 +193,13 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
   loadSeededDemo: async () => {
     const prev = get().logs;
     const seeded = buildSeededDemoLogs();
-    const timeline = computeTimeline(seeded);
+    const { timeline, calibration } = computeTwinBundle(seeded);
     const prefs = { ...get().preferences, demoMode: true, onboardingComplete: true };
     set((s) => ({
       logs: seeded,
       timeline,
+      calibration,
+      experiments: defaultExperimentsFor(seeded),
       undoStack: prev.length > 0 ? [...s.undoStack.slice(-9), prev] : s.undoStack,
       selectedDayOffset: 0,
       preferences: prefs,
@@ -154,11 +215,12 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
     const nextLogs = (exists ? prev.map((l) => (l.date === log.date ? log : l)) : [...prev, log]).sort(
       (a, b) => a.date.localeCompare(b.date),
     );
-    const timeline = computeTimeline(nextLogs);
+    const { timeline, calibration } = computeTwinBundle(nextLogs);
     const prefs = { ...get().preferences, demoMode: false };
     set((s) => ({
       logs: nextLogs,
       timeline,
+      calibration,
       undoStack: [...s.undoStack.slice(-9), prev],
       selectedDayOffset: 0,
       preferences: prefs,
@@ -179,11 +241,12 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
       for (const l of incoming) map.set(l.date, l);
       nextLogs = Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
     }
-    const timeline = computeTimeline(nextLogs);
+    const { timeline, calibration } = computeTwinBundle(nextLogs);
     const prefs = { ...get().preferences, demoMode: false, onboardingComplete: true };
     set((s) => ({
       logs: nextLogs,
       timeline,
+      calibration,
       undoStack: [...s.undoStack.slice(-9), prev],
       selectedDayOffset: 0,
       preferences: prefs,
@@ -197,15 +260,57 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
     const stack = get().undoStack;
     if (stack.length === 0) return;
     const previous = stack[stack.length - 1]!;
-    const timeline = computeTimeline(previous);
+    const { timeline, calibration } = computeTwinBundle(previous);
     set({
       logs: previous,
       timeline,
+      calibration,
       undoStack: stack.slice(0, -1),
       selectedDayOffset: 0,
       statusAnnouncement: 'Reverted last log edit.',
     });
     await activeRepo.saveLogs(previous);
+  },
+
+  addExperiment: (presetId) => {
+    const preset = PRESET_EXPERIMENTS.find((p) => p.id === presetId);
+    if (!preset) return;
+    const logs = get().logs;
+    const startDate = logs[Math.max(0, logs.length - 7)]?.date ?? new Date().toISOString().slice(0, 10);
+    const created: SelfExperiment = {
+      ...preset,
+      id: `${preset.id}-${Date.now()}`,
+      startDate,
+    };
+    set((s) => ({
+      experiments: [created, ...s.experiments.filter((e) => e.rule !== preset.rule)],
+      statusAnnouncement: `Started experiment: ${preset.title}.`,
+    }));
+  },
+
+  removeExperiment: (id) => {
+    set((s) => ({
+      experiments: s.experiments.filter((e) => e.id !== id),
+    }));
+  },
+
+  startTour: () => {
+    set({
+      tourActive: true,
+      tourStep: 0,
+      activeScreen: 'twin',
+      viewMode: 'inside',
+      selectedDayOffset: 0,
+      selectedSystem: 'cardiovascular',
+    });
+  },
+
+  setTourStep: (step) => set({ tourStep: step }),
+  closeTour: () => set({ tourActive: false, tourStep: 0 }),
+
+  refreshAiStatus: async () => {
+    const status = await detectAiStatus();
+    set({ aiStatus: status });
   },
 
   setTheme: async (theme) => {
@@ -226,11 +331,17 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
     await activeRepo.savePreferences(prefs);
   },
 
+  reopenOnboarding: () => {
+    set((s) => ({ preferences: { ...s.preferences, onboardingComplete: false } }));
+  },
+
   deleteAllData: async () => {
     const prefs = { ...get().preferences, demoMode: false };
     set({
       logs: [],
       timeline: [],
+      calibration: fitPersonalCalibration([]),
+      experiments: [],
       undoStack: [],
       selectedDayOffset: 0,
       preferences: prefs,

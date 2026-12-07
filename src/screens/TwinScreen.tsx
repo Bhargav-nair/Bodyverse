@@ -65,6 +65,7 @@ export function TwinScreen() {
         <SystemDetailPanel
           snapshot={snapshot}
           selectedSystem={selectedSystem}
+          viewMode={viewMode}
           onJumpToToday={() => setScreen('today')}
           onJumpToWhy={() => setScreen('why')}
         />

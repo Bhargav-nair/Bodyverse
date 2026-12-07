@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
+import { askTwin, buildTemplateWeeklyNarrative } from '../ai/provider';
 import type { SystemId } from '../engine/types';
 import { useTwinStore } from '../store/useTwinStore';
 
 export function WhyScreen() {
   const logs = useTwinStore((s) => s.logs);
   const timeline = useTwinStore((s) => s.timeline);
+  const aiStatus = useTwinStore((s) => s.aiStatus);
   const setSelectedSystem = useTwinStore((s) => s.setSelectedSystem);
 
   const loggedSnapshots = useMemo(() => timeline.slice(0, logs.length), [timeline, logs.length]);
@@ -22,9 +24,16 @@ export function WhyScreen() {
 
   const [dayIdx, setDayIdx] = useState<number>(lowestIdx);
   const [filterSystem, setFilterSystem] = useState<SystemId | 'all'>('all');
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   const safeIdx = Math.min(Math.max(0, dayIdx), Math.max(0, loggedSnapshots.length - 1));
   const snap = loggedSnapshots[safeIdx];
+  const weeklyNarrative = useMemo(
+    () => buildTemplateWeeklyNarrative(loggedSnapshots),
+    [loggedSnapshots],
+  );
 
   if (!snap) {
     return (
@@ -52,6 +61,26 @@ export function WhyScreen() {
         `${c.habitLabel} → ${c.systemId} (${c.delta >= 0 ? '+' : ''}${c.delta.toFixed(1)})`,
     )
     .join(', ');
+
+  const handleAsk = async () => {
+    if (!question.trim() || !snap) return;
+    setAsking(true);
+    setAnswer('');
+    try {
+      const res = await askTwin(
+        question,
+        {
+          latest: snap,
+          recentDays: loggedSnapshots.slice(Math.max(0, safeIdx - 6), safeIdx + 1),
+        },
+        aiStatus,
+        (partial) => setAnswer(partial),
+      );
+      setAnswer(res.text);
+    } finally {
+      setAsking(false);
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -138,6 +167,52 @@ export function WhyScreen() {
             Primary drivers:{' '}
             {topThreeSummary || 'inputs stayed close to baseline with minimal net shift.'}
           </p>
+          <p style={{ fontSize: '0.84rem', color: 'var(--ink-subtle)', marginTop: '0.35rem' }}>
+            <strong>Weekly summary:</strong> {weeklyNarrative}
+          </p>
+        </div>
+
+        {/* Ask Your Twin (Engine-Grounded Q&A) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <label className="field-label" style={{ gap: '0.3rem' }}>
+            <span className="field-header">
+              <span>Ask your twin (grounded in engine state)</span>
+              <span className="estimate-tag">
+                {aiStatus.activeAdapter === 'ollama' ? `Ollama (${aiStatus.ollamaModel})` : 'Template explainer'}
+              </span>
+            </span>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="field-input"
+                style={{ flex: '1 1 240px' }}
+                placeholder='Ask e.g. "Why did HRV drop?" or "What affects posture?"'
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={asking || !question.trim()}
+                onClick={() => void handleAsk()}
+              >
+                {asking ? 'Answering...' : 'Ask twin'}
+              </button>
+            </div>
+          </label>
+          {answer ? (
+            <div
+              role="status"
+              style={{
+                padding: '0.65rem 0.875rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--bg-elevated)',
+                fontSize: '0.88rem',
+              }}
+            >
+              {answer}
+            </div>
+          ) : null}
         </div>
       </section>
 

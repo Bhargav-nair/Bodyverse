@@ -7,11 +7,16 @@ import { useTwinStore } from '../store/useTwinStore';
 export function SettingsScreen() {
   const logs = useTwinStore((s) => s.logs);
   const preferences = useTwinStore((s) => s.preferences);
+  const calibration = useTwinStore((s) => s.calibration);
+  const aiStatus = useTwinStore((s) => s.aiStatus);
   const setTheme = useTwinStore((s) => s.setTheme);
   const setUnits = useTwinStore((s) => s.setUnits);
   const loadSeededDemo = useTwinStore((s) => s.loadSeededDemo);
   const importLogs = useTwinStore((s) => s.importLogs);
   const deleteAllData = useTwinStore((s) => s.deleteAllData);
+  const startTour = useTwinStore((s) => s.startTour);
+  const reopenOnboarding = useTwinStore((s) => s.reopenOnboarding);
+  const refreshAiStatus = useTwinStore((s) => s.refreshAiStatus);
 
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -112,6 +117,14 @@ export function SettingsScreen() {
             Load 30-day exam-season demo
           </button>
 
+          <button type="button" className="icon-btn" onClick={startTour}>
+            Replay 90s judge tour
+          </button>
+
+          <button type="button" className="icon-btn" onClick={reopenOnboarding}>
+            Replay quick setup
+          </button>
+
           <label className="icon-btn" style={{ cursor: 'pointer' }}>
             <IconUpload size={16} />
             <span>Import CSV / Apple Health JSON</span>
@@ -185,6 +198,60 @@ export function SettingsScreen() {
           </div>
         ) : null}
       </section>
+
+      {/* Personal Calibration & Local AI Status */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
+        <section className="panel-section">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Personal Calibration</h2>
+            <span className="estimate-tag">{calibration.confidence} confidence</span>
+          </div>
+          <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>{calibration.summary}</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem', fontSize: '0.85rem' }}>
+            {[
+              ['Sleep sensitivity', calibration.sleepSensitivity],
+              ['Caffeine sensitivity', calibration.caffeineSensitivity],
+              ['Stress sensitivity', calibration.stressSensitivity],
+              ['Training strain', calibration.trainingStrainSensitivity],
+            ].map(([label, val]) => (
+              <div key={String(label)} style={{ padding: '0.55rem', background: 'var(--bg-paper)', borderRadius: 'var(--radius-sm)' }}>
+                <div style={{ color: 'var(--ink-subtle)', fontSize: '0.76rem' }}>{label}</div>
+                <div className="numeral" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
+                  {Number(val).toFixed(2)}x
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="panel-section">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Optional Local Model Status</h2>
+            <button type="button" className="icon-btn" onClick={() => void refreshAiStatus()}>
+              Re-check
+            </button>
+          </div>
+          <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
+            The pure TypeScript engine is the single source of truth; optional local models only assist with text parsing and grounded Q&amp;A.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.86rem' }}>
+            <div>
+              <strong>Active adapter:</strong>{' '}
+              {aiStatus.activeAdapter === 'ollama'
+                ? `Ollama (${aiStatus.ollamaModel})`
+                : 'Deterministic Templates (no model required)'}
+            </div>
+            <div>
+              <strong>Local Ollama (localhost:11434):</strong>{' '}
+              {aiStatus.ollamaAvailable ? `Connected (${aiStatus.ollamaModel})` : 'Not detected'}
+            </div>
+            <div>
+              <strong>In-browser WebGPU (WebLLM):</strong>{' '}
+              {aiStatus.webgpuSupported ? 'WebGPU available (on-demand)' : 'Not supported in this browser'}
+            </div>
+          </div>
+        </section>
+      </div>
 
       {/* How the twin thinks */}
       <section className="panel-section">

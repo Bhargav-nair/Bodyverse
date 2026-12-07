@@ -1,0 +1,79 @@
+:root {
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-text: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+
+  /* Core Clinical Plate Tokens — Light Theme */
+  --bg-paper: #F2F4F8;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #E8ECF4;
+  --bg-plate-grid: rgba(15, 20, 36, 0.045);
+
+  --ink: #0F1424;
+  --ink-muted: #465066;
+  --ink-subtle: #647087;
+
+  --border-hairline: rgba(15, 20, 36, 0.12);
+  --border-strong: rgba(15, 20, 36, 0.24);
+
+  /* Semantic Signal Tokens */
+  --signal-teal: #1FA89A;
+  --signal-teal-ink: #0E7469;
+  --signal-teal-soft: rgba(31, 168, 154, 0.13);
+
+  --signal-amber: #E3A93B;
+  --signal-amber-ink: #8E5F08;
+  --signal-amber-soft: rgba(227, 169, 59, 0.16);
+
+  --signal-red: #E5384B;
+  --signal-red-ink: #B81D2F;
+  --signal-red-soft: rgba(229, 56, 75, 0.13);
+
+  /* Body Plate Illustration Tokens */
+  --plate-figure-fill: #E4E9F2;
+  --plate-figure-stroke: #2A344D;
+  --plate-organ-muted: rgba(15, 20, 36, 0.22);
+
+  /* Motion & Shape */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-mid: 220ms;
+
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px #0F1424;
+  --shadow-sheet: 0 -8px 28px rgba(15, 20, 36, 0.14);
+}
+
+[data-theme='dark'] {
+  --bg-paper: #0B101D;
+  --bg-surface: #111829;
+  --bg-elevated: #182136;
+  --bg-plate-grid: rgba(238, 242, 248, 0.045);
+
+  --ink: #EDF1F8;
+  --ink-muted: #A7B3C8;
+  --ink-subtle: #8894AA;
+
+  --border-hairline: rgba(237, 241, 248, 0.13);
+  --border-strong: rgba(237, 241, 248, 0.26);
+
+  --signal-teal: #1FA89A;
+  --signal-teal-ink: #3DD0C0;
+  --signal-teal-soft: rgba(31, 168, 154, 0.18);
+
+  --signal-amber: #E3A93B;
+  --signal-amber-ink: #F2C363;
+  --signal-amber-soft: rgba(227, 169, 59, 0.18);
+
+  --signal-red: #E5384B;
+  --signal-red-ink: #F56B79;
+  --signal-red-soft: rgba(229, 56, 75, 0.18);
+
+  --plate-figure-fill: #151E32;
+  --plate-figure-stroke: #8E9BB5;
+  --plate-organ-muted: rgba(237, 241, 248, 0.22);
+
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px #3DD0C0;
+  --shadow-sheet: 0 -8px 28px rgba(0, 0, 0, 0.45);
+}

@@ -1,0 +1,160 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import {
+  IconBody,
+  IconLog,
+  IconMoon,
+  IconSettings,
+  IconSun,
+  IconTrace,
+} from './components/Icons';
+import { TwinScreen } from './screens/TwinScreen';
+import { useTwinStore, type ScreenId } from './store/useTwinStore';
+
+const TodayScreen = lazy(() =>
+  import('./screens/TodayScreen').then((m) => ({ default: m.TodayScreen })),
+);
+const WhyScreen = lazy(() =>
+  import('./screens/WhyScreen').then((m) => ({ default: m.WhyScreen })),
+);
+const SettingsScreen = lazy(() =>
+  import('./screens/SettingsScreen').then((m) => ({ default: m.SettingsScreen })),
+);
+
+const NAV_ITEMS: { id: ScreenId; label: string; Icon: typeof IconBody }[] = [
+  { id: 'twin', label: 'Twin', Icon: IconBody },
+  { id: 'today', label: 'Today', Icon: IconLog },
+  { id: 'why', label: 'Why', Icon: IconTrace },
+  { id: 'settings', label: 'Settings', Icon: IconSettings },
+];
+
+function ScreenSkeleton() {
+  return (
+    <div className="panel-section" aria-busy="true" aria-label="Loading view">
+      <div style={{ height: '1.4rem', width: '40%', background: 'var(--bg-elevated)', borderRadius: '4px' }} />
+      <div style={{ height: '8rem', width: '100%', background: 'var(--bg-elevated)', borderRadius: '8px' }} />
+    </div>
+  );
+}
+
+export function App() {
+  const init = useTwinStore((s) => s.init);
+  const initialized = useTwinStore((s) => s.initialized);
+  const loading = useTwinStore((s) => s.loading);
+  const error = useTwinStore((s) => s.error);
+  const clearError = useTwinStore((s) => s.clearError);
+  const activeScreen = useTwinStore((s) => s.activeScreen);
+  const setScreen = useTwinStore((s) => s.setScreen);
+  const theme = useTwinStore((s) => s.preferences.theme);
+  const setTheme = useTwinStore((s) => s.setTheme);
+  const demoMode = useTwinStore((s) => s.preferences.demoMode);
+  const statusAnnouncement = useTwinStore((s) => s.statusAnnouncement);
+
+  useEffect(() => {
+    if (!initialized) {
+      void init();
+    }
+  }, [initialized, init]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  return (
+    <ErrorBoundary>
+      <div className="app-shell">
+        <header className="app-header">
+          <div className="header-inner">
+            <div className="brand-lockup">
+              <IconBody size={22} />
+              <div>
+                <div className="brand-title">Bodyverse</div>
+                <div className="brand-sub">
+                  Causal Digital Twin {demoMode ? '· 30d Demo' : ''}
+                </div>
+              </div>
+            </div>
+
+            <nav className="nav-tabs" aria-label="Primary views">
+              {NAV_ITEMS.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="nav-tab"
+                  aria-current={activeScreen === id ? 'page' : undefined}
+                  onClick={() => setScreen(id)}
+                >
+                  <Icon size={16} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="header-actions">
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} plate theme`}
+                onClick={() => void setTheme(theme === 'light' ? 'dark' : 'light')}
+              >
+                {theme === 'light' ? <IconMoon size={16} /> : <IconSun size={16} />}
+                <span className="sr-only">Toggle theme</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="app-main">
+          <div className="sr-only" aria-live="polite">
+            {statusAnnouncement}
+          </div>
+
+          {error ? (
+            <div
+              role="alert"
+              style={{
+                marginBottom: '1rem',
+                padding: '0.75rem 1rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--signal-amber-soft)',
+                color: 'var(--signal-amber-ink)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.75rem',
+              }}
+            >
+              <span>{error}</span>
+              <button type="button" className="icon-btn" onClick={clearError}>
+                Dismiss
+              </button>
+            </div>
+          ) : null}
+
+          {loading ? (
+            <ScreenSkeleton />
+          ) : activeScreen === 'twin' ? (
+            <TwinScreen />
+          ) : (
+            <Suspense fallback={<ScreenSkeleton />}>
+              {activeScreen === 'today' ? (
+                <TodayScreen />
+              ) : activeScreen === 'why' ? (
+                <WhyScreen />
+              ) : (
+                <SettingsScreen />
+              )}
+            </Suspense>
+          )}
+
+          <footer className="disclaimer-note">
+            <strong>Non-medical simulation:</strong> Bodyverse outputs are mathematical estimates
+            derived from your logged habits and documented time constants. They are not clinical
+            measurements, medical advice, or a diagnostic tool.
+          </footer>
+        </main>
+      </div>
+    </ErrorBoundary>
+  );
+}
+export default App;

@@ -9,16 +9,32 @@ export function VitalsStrip({ snapshot }: VitalsStripProps) {
   const hasRhr = snapshot.log.optional?.restingHrBpm !== undefined;
   const hasHrv = snapshot.log.optional?.hrvMs !== undefined;
 
+  const recoveryColor =
+    vitals.recovery >= 72
+      ? 'var(--signal-teal-ink)'
+      : vitals.recovery >= 50
+        ? 'var(--ink)'
+        : vitals.recovery >= 30
+          ? 'var(--signal-amber-ink)'
+          : 'var(--signal-red-ink)';
+
+  const sleepDebtColor =
+    vitals.sleepDebtHours >= 3.5
+      ? 'var(--signal-red-ink)'
+      : vitals.sleepDebtHours >= 1.5
+        ? 'var(--signal-amber-ink)'
+        : 'var(--signal-teal-ink)';
+
   return (
-    <section className="vitals-strip" aria-label="Daily twin vitals summary">
+    <section className="vitals-ribbon" aria-label="Daily twin vitals summary">
       <div className="vital-cell">
         <div className="vital-label">
           <span>Recovery</span>
-          <span className="estimate-tag">model</span>
+          <span className="vital-source">Model</span>
         </div>
-        <div className="vital-value numeral">
+        <div className="vital-value numeral" style={{ color: recoveryColor }}>
           {Math.round(vitals.recovery)}
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--ink-subtle)' }}>/100</span>
+          <span className="vital-unit">/100</span>
         </div>
         <div className="vital-meta">
           {vitals.recovery >= 72 ? 'Ready to adapt' : vitals.recovery >= 54 ? 'Moderate reserve' : 'Conserve load'}
@@ -28,59 +44,49 @@ export function VitalsStrip({ snapshot }: VitalsStripProps) {
       <div className="vital-cell">
         <div className="vital-label">
           <span>Resting HR</span>
-          <span className="estimate-tag">{hasRhr ? 'blended' : 'est.'}</span>
+          <span className="vital-source">{hasRhr ? 'Blended' : 'Estimated'}</span>
         </div>
         <div className="vital-value numeral">
           {Math.round(vitals.restingHrEst)}
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--ink-subtle)' }}> bpm</span>
+          <span className="vital-unit">bpm</span>
         </div>
-        <div className="vital-meta">Autonomic &amp; aerobic tone</div>
+        <div className="vital-meta">Autonomic load</div>
       </div>
 
       <div className="vital-cell">
         <div className="vital-label">
           <span>HRV</span>
-          <span className="estimate-tag">{hasHrv ? 'blended' : 'est.'}</span>
+          <span className="vital-source">{hasHrv ? 'Blended' : 'Estimated'}</span>
         </div>
         <div className="vital-value numeral">
           {Math.round(vitals.hrvEst)}
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--ink-subtle)' }}> ms</span>
+          <span className="vital-unit">ms</span>
         </div>
-        <div className="vital-meta">Vagal recovery proxy</div>
+        <div className="vital-meta">Vagal recovery</div>
       </div>
 
       <div className="vital-cell">
         <div className="vital-label">
           <span>Energy</span>
-          <span className="estimate-tag">fast &tau;</span>
+          <span className="vital-source">Daily</span>
         </div>
         <div className="vital-value numeral">
           {Math.round(vitals.energy)}
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--ink-subtle)' }}>/100</span>
+          <span className="vital-unit">/100</span>
         </div>
-        <div className="vital-meta">Hydration &amp; neural clarity</div>
+        <div className="vital-meta">Clarity &amp; hydration</div>
       </div>
 
       <div className="vital-cell">
         <div className="vital-label">
           <span>Sleep debt</span>
-          <span className="estimate-tag">7d memory</span>
+          <span className="vital-source">7-day</span>
         </div>
-        <div
-          className="vital-value numeral"
-          style={{
-            color:
-              vitals.sleepDebtHours >= 3.5
-                ? 'var(--signal-red-ink)'
-                : vitals.sleepDebtHours >= 1.5
-                  ? 'var(--signal-amber-ink)'
-                  : 'var(--signal-teal-ink)',
-          }}
-        >
+        <div className="vital-value numeral" style={{ color: sleepDebtColor }}>
           {vitals.sleepDebtHours.toFixed(1)}
-          <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--ink-subtle)' }}> h</span>
+          <span className="vital-unit">h</span>
         </div>
-        <div className="vital-meta">Confidence {Math.round(vitals.confidence * 100)}%</div>
+        <div className="vital-meta">{Math.round(vitals.confidence * 100)}% confidence</div>
       </div>
     </section>
   );

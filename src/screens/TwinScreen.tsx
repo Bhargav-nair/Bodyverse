@@ -45,7 +45,7 @@ export function TwinScreen() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
       <TimeScrubber
         timeline={timeline}
         loggedCount={logs.length}

@@ -11,7 +11,7 @@ import {
   IconTrace,
   IconWhatIf,
 } from './components/Icons';
-import { OnboardingModal } from './components/OnboardingModal';
+import { LandingExperience } from './components/LandingExperience';
 import { TwinScreen } from './screens/TwinScreen';
 import { useTwinStore, type ScreenId } from './store/useTwinStore';
 
@@ -62,6 +62,7 @@ export function App() {
   const demoMode = useTwinStore((s) => s.preferences.demoMode);
   const statusAnnouncement = useTwinStore((s) => s.statusAnnouncement);
   const startTour = useTwinStore((s) => s.startTour);
+  const reopenOnboarding = useTwinStore((s) => s.reopenOnboarding);
   const tourActive = useTwinStore((s) => s.tourActive);
 
   useEffect(() => {
@@ -80,12 +81,15 @@ export function App() {
         <header className="app-header">
           <div className="header-inner">
             <div className="brand-lockup">
-              <IconBody size={22} />
+              <div className="brand-mark" aria-hidden="true">
+                <IconBody size={18} />
+              </div>
               <div>
-                <div className="brand-title">Bodyverse</div>
-                <div className="brand-sub">
-                  Causal Digital Twin {demoMode ? '· 30d Demo' : ''}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span className="brand-title">Bodyverse</span>
+                  {demoMode ? <span className="estimate-tag">30d Demo</span> : null}
                 </div>
+                <div className="brand-sub">Human Digital Twin</div>
               </div>
             </div>
 
@@ -105,6 +109,13 @@ export function App() {
             </nav>
 
             <div className="header-actions">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={reopenOnboarding}
+              >
+                Intro
+              </button>
               {!tourActive ? (
                 <button
                   type="button"
@@ -132,7 +143,7 @@ export function App() {
             {statusAnnouncement}
           </div>
 
-          <OnboardingModal />
+          <LandingExperience />
           <GuidedTour />
 
           {error ? (
@@ -181,6 +192,8 @@ export function App() {
             <strong>Non-medical simulation:</strong> Bodyverse outputs are mathematical estimates
             derived from your logged habits and documented time constants. They are not clinical
             measurements, medical advice, or a diagnostic tool.
+            {' '}3D anatomy adapted from BodyParts3D (DBCLS, CC BY 4.0), HuBMAP (CC BY 4.0), and
+            MakeHuman (CC0) via open-anatomy-3d (CC BY 4.0).
           </footer>
         </main>
       </div>

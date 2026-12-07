@@ -13,6 +13,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'zustand', 'zod'],
+          three: ['three'],
         },
       },
     },

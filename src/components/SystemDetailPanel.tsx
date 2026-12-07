@@ -1,4 +1,4 @@
-import type { SystemId, TwinDaySnapshot } from '../engine/types';
+import type { ScoreBand, SystemId, TwinDaySnapshot } from '../engine/types';
 import { useTwinStore } from '../store/useTwinStore';
 import { downloadTwinCardPng } from '../utils/twinCard';
 import { IconDownload, IconLog, IconTrace } from './Icons';
@@ -8,6 +8,28 @@ interface SystemDetailPanelProps {
   selectedSystem: SystemId;
   onJumpToWhy: () => void;
   onJumpToToday: () => void;
+}
+
+function bandAccentColor(band: ScoreBand): string {
+  switch (band) {
+    case 'thriving':
+      return 'var(--signal-teal)';
+    case 'steady':
+      return 'var(--border-strong)';
+    case 'strained':
+      return 'var(--signal-amber)';
+    case 'overloaded':
+      return 'var(--signal-red)';
+  }
+}
+
+function formatMechanism(text: string): string {
+  return text.replace(/\s*->\s*/g, ' → ');
+}
+
+function formatDayOffset(offset: number): string {
+  if (offset === 0) return 'Today';
+  return `${Math.abs(offset)}d ago`;
 }
 
 export function SystemDetailPanel({
@@ -23,43 +45,49 @@ export function SystemDetailPanel({
 
   return (
     <aside className="detail-panel mobile-sheet" aria-label={`${sys.name} explanation panel`}>
+      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 700 }}>{sys.name} System</h2>
-          <div style={{ fontSize: '0.82rem', color: 'var(--ink-subtle)' }}>
-            Confidence: {Math.round(sys.confidence * 100)}% ({sys.confidenceLabel}) &middot; Trend: {sys.trend}
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>{sys.name} System</h2>
+          <div style={{ fontSize: '0.82rem', color: 'var(--ink-subtle)', marginTop: '0.15rem' }}>
+            {Math.round(sys.confidence * 100)}% confidence, {sys.trend} trend
           </div>
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <div className="numeral" style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem' }}>
+          <div className="numeral" style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 0.95 }}>
             {Math.round(sys.score)}
           </div>
           <span className={`band-badge band-${sys.band}`}>{sys.band}</span>
         </div>
       </div>
 
-      {/* Why this value */}
-      <div
-        style={{
-          padding: '0.75rem',
-          borderRadius: 'var(--radius-md)',
-          background: 'var(--bg-paper)',
-          border: '1px solid var(--border-hairline)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.45rem',
-        }}
-      >
-        <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>Why this value</div>
-        <p style={{ fontSize: '0.92rem' }}>{sys.reason}</p>
-        <div style={{ fontWeight: 600, fontSize: '0.85rem', marginTop: '0.25rem' }}>What would shift it</div>
-        <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>{sys.whatChangesIt}</p>
+      {/* Why & Leverage — Clean left-accented callout instead of nested card box */}
+      <div className="detail-section-block">
+        <div
+          className="insight-callout"
+          style={{ borderLeftColor: bandAccentColor(sys.band) }}
+        >
+          <div>
+            <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--ink-subtle)', marginBottom: '0.15rem' }}>
+              Why this score
+            </div>
+            <p style={{ fontSize: '0.91rem', lineHeight: 1.5 }}>{sys.reason}</p>
+          </div>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--ink-subtle)', marginBottom: '0.15rem' }}>
+              What helps most
+            </div>
+            <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', lineHeight: 1.45 }}>
+              {sys.whatChangesIt}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Top 3 Signed Drivers */}
-      <div>
-        <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-          Top contributing drivers
+      {/* Top Contributing Drivers */}
+      <div className="detail-section-block">
+        <h3 style={{ fontSize: '0.92rem', fontWeight: 600 }}>
+          Primary drivers
         </h3>
         <div>
           {sys.topDrivers.length === 0 ? (
@@ -70,13 +98,15 @@ export function SystemDetailPanel({
             sys.topDrivers.map((d) => (
               <div key={d.id} className="driver-row">
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.87rem' }}>
                     {d.habitLabel}{' '}
-                    <span style={{ fontWeight: 400, fontSize: '0.76rem', color: 'var(--ink-subtle)' }}>
-                      ({d.dayOffset === 0 ? 'today' : `day ${d.dayOffset}`})
+                    <span style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--ink-subtle)' }}>
+                      ({formatDayOffset(d.dayOffset)})
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>{d.mechanism}</div>
+                  <div style={{ fontSize: '0.79rem', color: 'var(--ink-muted)' }}>
+                    {formatMechanism(d.mechanism)}
+                  </div>
                 </div>
                 <div className={d.delta >= 0 ? 'delta-pos' : 'delta-neg'}>
                   {d.delta >= 0 ? '+' : ''}
@@ -88,67 +118,61 @@ export function SystemDetailPanel({
         </div>
       </div>
 
-      {/* External Physical Change Proxies (hidden in Outside view to avoid duplicating the plate rail) */}
+      {/* Compact External Summary (only in Inside mode so Outside mode doesn't duplicate it) */}
       {viewMode === 'inside' ? (
-        <div
-          style={{
-            borderTop: '1px solid var(--border-hairline)',
-            paddingTop: '0.75rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.5rem',
-          }}
-        >
+        <div className="detail-section-block">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '0.95rem', fontWeight: 600 }}>External adaptation proxies</h3>
-            <span className="estimate-tag">model est.</span>
+            <h3 style={{ fontSize: '0.92rem', fontWeight: 600 }}>Outer appearance proxies</h3>
+            <span className="vital-source">Estimated</span>
           </div>
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
               gap: '0.5rem',
-              fontSize: '0.84rem',
+              paddingTop: '0.25rem',
             }}
           >
-            <div style={{ padding: '0.5rem', background: 'var(--bg-paper)', borderRadius: 'var(--radius-sm)' }}>
-              <div style={{ color: 'var(--ink-subtle)', fontSize: '0.75rem' }}>Posture alignment</div>
-              <div className="numeral" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-                {Math.round(external.postureScore)}/100
+            <div>
+              <div style={{ color: 'var(--ink-subtle)', fontSize: '0.72rem' }}>Posture</div>
+              <div className="numeral" style={{ fontWeight: 700, fontSize: '0.98rem' }}>
+                {Math.round(external.postureScore)}
               </div>
             </div>
-            <div style={{ padding: '0.5rem', background: 'var(--bg-paper)', borderRadius: 'var(--radius-sm)' }}>
-              <div style={{ color: 'var(--ink-subtle)', fontSize: '0.75rem' }}>Muscle fullness</div>
-              <div className="numeral" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-                {Math.round(external.muscleFullness)}/100
+            <div>
+              <div style={{ color: 'var(--ink-subtle)', fontSize: '0.72rem' }}>Fullness</div>
+              <div className="numeral" style={{ fontWeight: 700, fontSize: '0.98rem' }}>
+                {Math.round(external.muscleFullness)}
               </div>
             </div>
-            <div style={{ padding: '0.5rem', background: 'var(--bg-paper)', borderRadius: 'var(--radius-sm)' }}>
-              <div style={{ color: 'var(--ink-subtle)', fontSize: '0.75rem' }}>Freshness proxy</div>
-              <div className="numeral" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-                {Math.round(external.freshnessProxy)}/100
+            <div>
+              <div style={{ color: 'var(--ink-subtle)', fontSize: '0.72rem' }}>Freshness</div>
+              <div className="numeral" style={{ fontWeight: 700, fontSize: '0.98rem' }}>
+                {Math.round(external.freshnessProxy)}
               </div>
             </div>
-            <div style={{ padding: '0.5rem', background: 'var(--bg-paper)', borderRadius: 'var(--radius-sm)' }}>
-              <div style={{ color: 'var(--ink-subtle)', fontSize: '0.75rem' }}>Mass trend</div>
-              <div className="numeral" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
+            <div>
+              <div style={{ color: 'var(--ink-subtle)', fontSize: '0.72rem' }}>Mass</div>
+              <div className="numeral" style={{ fontWeight: 700, fontSize: '0.98rem' }}>
                 {external.weightTrendKg >= 0 ? '+' : ''}
-                {external.weightTrendKg.toFixed(2)} kg
+                {external.weightTrendKg.toFixed(1)} kg
               </div>
             </div>
           </div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>{external.reason}</p>
         </div>
       ) : null}
 
       {/* Actions */}
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div
+        className="detail-section-block"
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.85rem' }}
+      >
         <button type="button" className="btn-primary" onClick={onJumpToToday}>
-          <IconLog size={16} />
+          <IconLog size={15} />
           Log or adjust today
         </button>
         <button type="button" className="icon-btn" onClick={onJumpToWhy}>
-          <IconTrace size={16} />
+          <IconTrace size={15} />
           Trace causal chain
         </button>
         <button
@@ -156,8 +180,8 @@ export function SystemDetailPanel({
           className="icon-btn"
           onClick={() => downloadTwinCardPng(snapshot, theme)}
         >
-          <IconDownload size={16} />
-          Share Twin card
+          <IconDownload size={15} />
+          Export card
         </button>
       </div>
     </aside>

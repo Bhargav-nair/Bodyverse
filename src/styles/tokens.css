@@ -2,78 +2,83 @@
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-text: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
 
-  /* Core Clinical Plate Tokens — Light Theme */
-  --bg-paper: #F2F4F8;
+  /* Warm Ceramic & Mineral Teal — Light Studio Palette */
+  --bg-paper: #F4F5F7;
   --bg-surface: #FFFFFF;
-  --bg-elevated: #E8ECF4;
-  --bg-plate-grid: rgba(15, 20, 36, 0.045);
+  --bg-elevated: #ECEFF3;
+  --bg-subtle: #F8F9FB;
+  --bg-plate-grid: rgba(20, 24, 33, 0.03);
 
-  --ink: #0F1424;
-  --ink-muted: #465066;
-  --ink-subtle: #647087;
+  --ink: #141821;
+  --ink-muted: #525B6E;
+  --ink-subtle: #768096;
 
-  --border-hairline: rgba(15, 20, 36, 0.12);
-  --border-strong: rgba(15, 20, 36, 0.24);
+  --border-hairline: rgba(20, 24, 33, 0.08);
+  --border-strong: rgba(20, 24, 33, 0.16);
 
-  /* Semantic Signal Tokens */
-  --signal-teal: #1FA89A;
-  --signal-teal-ink: #0E7469;
-  --signal-teal-soft: rgba(31, 168, 154, 0.13);
+  /* Refined Biometric Signals */
+  --signal-teal: #0F9D8F;
+  --signal-teal-ink: #097368;
+  --signal-teal-soft: rgba(15, 157, 143, 0.11);
 
-  --signal-amber: #E3A93B;
-  --signal-amber-ink: #8E5F08;
-  --signal-amber-soft: rgba(227, 169, 59, 0.16);
+  --signal-amber: #D9822B;
+  --signal-amber-ink: #8E4E0D;
+  --signal-amber-soft: rgba(217, 130, 43, 0.13);
 
-  --signal-red: #E5384B;
-  --signal-red-ink: #B81D2F;
-  --signal-red-soft: rgba(229, 56, 75, 0.13);
+  --signal-red: #D93848;
+  --signal-red-ink: #A81E2C;
+  --signal-red-soft: rgba(217, 56, 72, 0.11);
 
   /* Body Plate Illustration Tokens */
-  --plate-figure-fill: #E4E9F2;
-  --plate-figure-stroke: #2A344D;
-  --plate-organ-muted: rgba(15, 20, 36, 0.22);
+  --plate-figure-fill: #E7ECF3;
+  --plate-figure-stroke: #404D66;
+  --plate-organ-muted: rgba(20, 24, 33, 0.18);
 
   /* Motion & Shape */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 160ms;
+  --dur-fast: 150ms;
   --dur-mid: 220ms;
 
-  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px #0F1424;
-  --shadow-sheet: 0 -8px 28px rgba(15, 20, 36, 0.14);
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px #0F9D8F;
+  --shadow-sheet: 0 -8px 28px rgba(20, 24, 33, 0.08);
+  --shadow-soft: 0 1px 3px rgba(20, 24, 33, 0.04), 0 8px 24px rgba(20, 24, 33, 0.04);
 }
 
 [data-theme='dark'] {
-  --bg-paper: #0B101D;
-  --bg-surface: #111829;
-  --bg-elevated: #182136;
-  --bg-plate-grid: rgba(238, 242, 248, 0.045);
+  /* Obsidian Carbon & Bioluminescent Teal — Dark Studio Palette */
+  --bg-paper: #0A0D12;
+  --bg-surface: #121720;
+  --bg-elevated: #1A212E;
+  --bg-subtle: #151B26;
+  --bg-plate-grid: rgba(242, 244, 248, 0.03);
 
-  --ink: #EDF1F8;
-  --ink-muted: #A7B3C8;
-  --ink-subtle: #8894AA;
+  --ink: #F2F4F8;
+  --ink-muted: #9FAAC0;
+  --ink-subtle: #758199;
 
-  --border-hairline: rgba(237, 241, 248, 0.13);
-  --border-strong: rgba(237, 241, 248, 0.26);
+  --border-hairline: rgba(242, 244, 248, 0.08);
+  --border-strong: rgba(242, 244, 248, 0.18);
 
-  --signal-teal: #1FA89A;
-  --signal-teal-ink: #3DD0C0;
-  --signal-teal-soft: rgba(31, 168, 154, 0.18);
+  --signal-teal: #2DD4BF;
+  --signal-teal-ink: #5EEAD4;
+  --signal-teal-soft: rgba(45, 212, 191, 0.15);
 
-  --signal-amber: #E3A93B;
-  --signal-amber-ink: #F2C363;
-  --signal-amber-soft: rgba(227, 169, 59, 0.18);
+  --signal-amber: #F59E0B;
+  --signal-amber-ink: #FCD34D;
+  --signal-amber-soft: rgba(245, 158, 11, 0.15);
 
-  --signal-red: #E5384B;
-  --signal-red-ink: #F56B79;
-  --signal-red-soft: rgba(229, 56, 75, 0.18);
+  --signal-red: #F43F5E;
+  --signal-red-ink: #FDA4AF;
+  --signal-red-soft: rgba(244, 63, 94, 0.15);
 
-  --plate-figure-fill: #151E32;
-  --plate-figure-stroke: #8E9BB5;
-  --plate-organ-muted: rgba(237, 241, 248, 0.22);
+  --plate-figure-fill: #1A2232;
+  --plate-figure-stroke: #8A99B5;
+  --plate-organ-muted: rgba(242, 244, 248, 0.18);
 
-  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px #3DD0C0;
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px #2DD4BF;
   --shadow-sheet: 0 -8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 2px 12px rgba(0, 0, 0, 0.28);
 }

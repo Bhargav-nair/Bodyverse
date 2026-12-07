@@ -139,17 +139,25 @@ export const useTwinStore = create<TwinStoreState>((set, get) => ({
           timeline,
           calibration,
           experiments: defaultExperimentsFor(saved.logs),
-          preferences: saved.preferences,
+          preferences: {
+            ...saved.preferences,
+            onboardingComplete:
+              get().preferences.onboardingComplete || saved.preferences.onboardingComplete,
+          },
           selectedDayOffset: 0,
         });
       } else {
         const seeded = buildSeededDemoLogs();
         const { timeline, calibration } = computeTwinBundle(seeded);
-        const prefs: UserPreferences = saved?.preferences ?? {
-          theme: getSystemDefaultTheme(),
-          units: 'metric',
-          onboardingComplete: false,
-          demoMode: true,
+        const prefs: UserPreferences = {
+          ...(saved?.preferences ?? {
+            theme: getSystemDefaultTheme(),
+            units: 'metric',
+            onboardingComplete: false,
+            demoMode: true,
+          }),
+          onboardingComplete:
+            get().preferences.onboardingComplete || (saved?.preferences?.onboardingComplete ?? false),
         };
         await activeRepo.saveLogs(seeded);
         await activeRepo.savePreferences(prefs);

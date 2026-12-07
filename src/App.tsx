@@ -4,9 +4,11 @@ import {
   IconBody,
   IconLog,
   IconMoon,
+  IconPatterns,
   IconSettings,
   IconSun,
   IconTrace,
+  IconWhatIf,
 } from './components/Icons';
 import { TwinScreen } from './screens/TwinScreen';
 import { useTwinStore, type ScreenId } from './store/useTwinStore';
@@ -17,6 +19,12 @@ const TodayScreen = lazy(() =>
 const WhyScreen = lazy(() =>
   import('./screens/WhyScreen').then((m) => ({ default: m.WhyScreen })),
 );
+const WhatIfScreen = lazy(() =>
+  import('./screens/WhatIfScreen').then((m) => ({ default: m.WhatIfScreen })),
+);
+const PatternsScreen = lazy(() =>
+  import('./screens/PatternsScreen').then((m) => ({ default: m.PatternsScreen })),
+);
 const SettingsScreen = lazy(() =>
   import('./screens/SettingsScreen').then((m) => ({ default: m.SettingsScreen })),
 );
@@ -25,6 +33,8 @@ const NAV_ITEMS: { id: ScreenId; label: string; Icon: typeof IconBody }[] = [
   { id: 'twin', label: 'Twin', Icon: IconBody },
   { id: 'today', label: 'Today', Icon: IconLog },
   { id: 'why', label: 'Why', Icon: IconTrace },
+  { id: 'whatif', label: 'What-if', Icon: IconWhatIf },
+  { id: 'patterns', label: 'Patterns', Icon: IconPatterns },
   { id: 'settings', label: 'Settings', Icon: IconSettings },
 ];
 
@@ -141,6 +151,10 @@ export function App() {
                 <TodayScreen />
               ) : activeScreen === 'why' ? (
                 <WhyScreen />
+              ) : activeScreen === 'whatif' ? (
+                <WhatIfScreen />
+              ) : activeScreen === 'patterns' ? (
+                <PatternsScreen />
               ) : (
                 <SettingsScreen />
               )}

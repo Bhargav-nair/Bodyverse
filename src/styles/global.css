@@ -104,17 +104,18 @@ a:focus-visible {
     order: 3;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.25rem;
     overflow-x: visible;
   }
   .nav-tab {
     flex-direction: column;
     justify-content: center;
-    padding: 0.25rem 0.2rem;
+    padding: 0.25rem 0.1rem;
     gap: 0.15rem;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     min-height: 46px;
+    min-width: 0;
   }
 }
 
@@ -578,6 +579,128 @@ input[type='range'] {
 
 .plate-entrance {
   animation: plateReveal var(--dur-mid) var(--ease-ui) both;
+}
+
+/* Segmented Inside / Outside toggle */
+.segmented-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper);
+}
+
+.seg-btn {
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-ui), color 150ms var(--ease-ui), transform 120ms var(--ease-ui);
+}
+
+.seg-btn:active {
+  transform: scale(0.97);
+}
+
+.seg-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg-surface);
+}
+
+[data-theme='dark'] .seg-btn[aria-pressed='true'] {
+  background: var(--signal-teal);
+  color: #081214;
+}
+
+/* Living Causal Graph Stage */
+.plate-stage-causal {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+  align-items: start;
+}
+
+@media (min-width: 720px) {
+  .plate-stage-causal {
+    grid-template-columns: minmax(0, 1.35fr) minmax(195px, 230px);
+  }
+}
+
+.causal-svg-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.mechanism-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+}
+
+.mechanism-pill {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+@keyframes drawCausalThread {
+  from {
+    stroke-dashoffset: 340;
+    opacity: 0.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes flowCausalPulse {
+  from {
+    stroke-dashoffset: 52;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.causal-thread-path {
+  stroke-dasharray: 340;
+  stroke-dashoffset: 0;
+  animation: drawCausalThread 250ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.causal-thread-pulse {
+  animation: flowCausalPulse 1.6s linear infinite;
+}
+
+.scrubber-bar {
+  gap: 0.45rem;
+  padding: 0.875rem 1rem;
+}
+
+.pattern-ledger-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border-hairline);
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .pattern-ledger-row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(150px, 200px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

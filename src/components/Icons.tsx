@@ -128,3 +128,25 @@ export function IconDownload(props: IconProps) {
     </BaseIcon>
   );
 }
+
+export function IconWhatIf(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4 17c4 0 5-9 16-9" />
+      <path d="M4 17c5 0 7-3 16-1" strokeDasharray="3 3" />
+      <circle cx="9" cy="14" r="2" />
+    </BaseIcon>
+  );
+}
+
+export function IconPatterns(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4 20V4M4 20h16" />
+      <circle cx="8.5" cy="14.5" r="1.5" />
+      <circle cx="12.5" cy="11" r="1.5" />
+      <circle cx="16.5" cy="7.5" r="1.5" />
+      <path d="M7 16 18 6" />
+    </BaseIcon>
+  );
+}

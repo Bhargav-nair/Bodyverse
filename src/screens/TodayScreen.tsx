@@ -1,10 +1,14 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { parseFreeTextWithAi } from '../ai/provider';
 import { IconUndo } from '../components/Icons';
 import { simulateTwinTimeline } from '../engine/engine';
 import { DailyLogSchema } from '../engine/schema';
 import type { ActivityType, DailyLog, MealQualityTag, SystemId } from '../engine/types';
 import { useTwinStore } from '../store/useTwinStore';
+
+const PostureCheckPanel = lazy(() =>
+  import('../components/PostureCheckPanel').then((m) => ({ default: m.PostureCheckPanel })),
+);
 
 const SYSTEM_IDS: SystemId[] = [
   'nervous',
@@ -596,6 +600,18 @@ export function TodayScreen() {
             />
           </label>
         </div>
+
+        <Suspense fallback={null}>
+          <PostureCheckPanel
+            currentHint={draft.optional?.postureScoreHint}
+            onApplyScore={(score) =>
+              setDraft((p) => ({
+                ...p,
+                optional: { ...p.optional, postureScoreHint: score },
+              }))
+            }
+          />
+        </Suspense>
 
         <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap', paddingTop: '0.25rem' }}>
           <button type="button" className="btn-primary" onClick={() => void handleSave()}>

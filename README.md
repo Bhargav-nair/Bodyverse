@@ -74,6 +74,20 @@ npm run preview
 ### Deploy (Static SPA / PWA)
 Build outputs to `dist/` with offline service worker (`public/sw.js`) and web manifest (`public/manifest.webmanifest`). Deploy `dist/` to any static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages) with zero backend required.
 
+## Screenshots
+
+| Living Causal Graph (Light, 1440px) | Living Causal Graph (Dark, 1440px) |
+| :---: | :---: |
+| ![Living Causal Graph Light](docs/screenshots/twin-causal-light.png) | ![Living Causal Graph Dark](docs/screenshots/twin-causal-dark.png) |
+
+| Outside Future-You (+90d) | What-If Counterfactuals (14d) |
+| :---: | :---: |
+| ![Outside Future-You](docs/screenshots/twin-outside-90d.png) | ![What-If Counterfactuals](docs/screenshots/whatif-counterfactual.png) |
+
+| Patterns & Self-Experiments | Mobile Clinical Plate (360px) |
+| :---: | :---: |
+| ![Patterns and Experiments](docs/screenshots/patterns-experiments.png) | ![Mobile 360px](docs/screenshots/twin-mobile-360.png) |
+
 ## Judging Criteria Mapping
 
 | Judging Criterion | Where Bodyverse Delivers |
